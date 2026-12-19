@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+dist/
+# paper figures are CC BY-NC-ND: fetched locally by verification/fetch_figures.py, never committed
+verification/paper_figs/
+verification/out/*.png
+!verification/out/summary.png
+verification/out/run.log
