@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spheroid-snom"
-version = "0.1.0"
+version = "0.2.0"
 description = "Exact quasi-electrostatic prolate-spheroid model of s-SNOM spectra for bulk and layered samples"
 readme = "README.md"
 requires-python = ">=3.10"

@@ -8,3 +8,6 @@ verification/paper_figs/
 verification/out/*.png
 !verification/out/summary.png
 verification/out/run.log
+
+# cached data for assets/make_assets.py
+assets/.cache/

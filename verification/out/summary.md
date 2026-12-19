@@ -16,15 +16,15 @@
 | MESM Fig. 1e (20 nm layer, vs FEM) | phase | n=2 | 516 | 0.83 | 2.57 | 0.00642 | 0.02 |
 | MESM Fig. 1e (20 nm layer, vs FEM) | phase | n=3 | 541 | 0.68 | 2.28 | 0.00527 | 0.0177 |
 | MESM Fig. 1e (20 nm layer, vs FEM) | phase | n=4 | 744 | 0.89 | 2.51 | 0.00691 | 0.0195 |
-| MESM Fig. S4b (SiC layers, vs FEM) | amplitude | 5 nm | 354 | 0.41 | 2.12 | 0.0124 | 0.0644 |
-| MESM Fig. S4b (SiC layers, vs FEM) | amplitude | 15 nm | 353 | 0.46 | 2.07 | 0.0139 | 0.0632 |
-| MESM Fig. S4b (SiC layers, vs FEM) | amplitude | 30 nm | 339 | 0.39 | 2.15 | 0.0119 | 0.0656 |
-| MESM Fig. S4b (SiC layers, vs FEM) | amplitude | 60 nm | 288 | 0.91 | 2.79 | 0.0278 | 0.085 |
-| MESM Fig. S4b (SiC layers, vs FEM) | amplitude | 100 nm | 362 | 0.74 | 2.93 | 0.0226 | 0.0894 |
+| MESM Fig. S4b (SiC layers, vs FEM) | amplitude | 5 nm | 354 | 0.41 | 2.12 | 0.0125 | 0.0644 |
+| MESM Fig. S4b (SiC layers, vs FEM) | amplitude | 15 nm | 353 | 0.47 | 2.08 | 0.0144 | 0.0635 |
+| MESM Fig. S4b (SiC layers, vs FEM) | amplitude | 30 nm | 339 | 0.40 | 2.17 | 0.0123 | 0.066 |
+| MESM Fig. S4b (SiC layers, vs FEM) | amplitude | 60 nm | 288 | 0.92 | 2.87 | 0.028 | 0.0874 |
+| MESM Fig. S4b (SiC layers, vs FEM) | amplitude | 100 nm | 362 | 0.79 | 2.90 | 0.024 | 0.0882 |
 | MESM Fig. S4b (SiC layers, vs FEM) | phase | 5 nm | 145 | 1.10 | 2.96 | 0.0149 | 0.04 |
-| MESM Fig. S4b (SiC layers, vs FEM) | phase | 15 nm | 176 | 0.70 | 2.97 | 0.00947 | 0.0401 |
-| MESM Fig. S4b (SiC layers, vs FEM) | phase | 30 nm | 191 | 0.82 | 2.91 | 0.0111 | 0.0393 |
-| MESM Fig. S4b (SiC layers, vs FEM) | phase | 60 nm | 220 | 1.27 | 2.95 | 0.0172 | 0.0399 |
+| MESM Fig. S4b (SiC layers, vs FEM) | phase | 15 nm | 176 | 0.71 | 2.94 | 0.00953 | 0.0397 |
+| MESM Fig. S4b (SiC layers, vs FEM) | phase | 30 nm | 191 | 0.82 | 2.89 | 0.0111 | 0.0391 |
+| MESM Fig. S4b (SiC layers, vs FEM) | phase | 60 nm | 220 | 1.25 | 2.95 | 0.0169 | 0.0399 |
 | MESM Fig. S4b (SiC layers, vs FEM) | phase | 100 nm | 273 | 1.48 | 3.03 | 0.02 | 0.0409 |
 
 | hBN multilayer (MESM S9) | | |

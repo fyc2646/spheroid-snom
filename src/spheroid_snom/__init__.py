@@ -8,4 +8,4 @@ __all__ = [
     "tapping_heights", "dipole_moment", "drude", "lorentz", "phonon",
     "electrostatic_reflection", "fresnel_rp", "legendre_pq",
 ]
-__version__ = "0.1.0"
+__version__ = "0.2.0"

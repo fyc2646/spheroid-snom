@@ -1,27 +1,54 @@
-# spheroid-snom
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo-light.svg" alt="spheroid-snom" width="440">
+  </picture>
+</p>
 
-Python implementation of the **exact quasi-electrostatic prolate-spheroid model** of s-SNOM
-for bulk and layered samples:
+<p align="center"><strong>Exact spheroid-tip model of s-SNOM spectra for bulk and layered samples</strong></p>
 
-- **Bulk (ESM):** K. V. Voronin, I. Herrero León, R. Hillenbrand, A. Y. Nikitin,
+<p align="center">
+  <a href="https://github.com/fyc2646/spheroid-snom/actions/workflows/tests.yml"><img src="https://github.com/fyc2646/spheroid-snom/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
+  <img src="https://img.shields.io/badge/python-3.10%2B-3776ab" alt="Python 3.10+">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-97ca00" alt="MIT license"></a>
+  <a href="https://arxiv.org/abs/2508.16365"><img src="https://img.shields.io/badge/arXiv-2508.16365-b31b1b" alt="arXiv 2508.16365"></a>
+  <a href="https://arxiv.org/abs/2611.01057"><img src="https://img.shields.io/badge/arXiv-2611.01057-b31b1b" alt="arXiv 2611.01057"></a>
+</p>
+
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#verification">Verification</a>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/showcase-dark.png">
+    <img src="assets/showcase-light.png" alt="Near field under the tip and near-field spectra of SiC films" width="100%">
+  </picture>
+</p>
+
+<p align="center"><em>Left: field under the tip at the near-field resonance of SiC (909 cm⁻¹). Right: third-harmonic spectra of bulk SiC and of SiC films on Si, normalized to Si. Both are computed with this repository.</em></p>
+
+`spheroid-snom` computes scattering-type near-field (s-SNOM) spectra with the exact
+quasi-electrostatic prolate-spheroid model:
+
+- **Bulk samples:** K. V. Voronin, I. Herrero León, R. Hillenbrand, A. Y. Nikitin,
   *Quantitative Analytical Spheroid Model for Scattering-Type Scanning Near-Field Optical
   Spectroscopy*, Adv. Opt. Mater. (2025), [arXiv:2508.16365](https://arxiv.org/abs/2508.16365).
-- **Layers (MESM):** K. V. Voronin, E. Vicentini, L. Mester, R. Hillenbrand, A. Y. Nikitin,
+- **Layered samples:** K. V. Voronin, E. Vicentini, L. Mester, R. Hillenbrand, A. Y. Nikitin,
   *… of Layered Samples*, [arXiv:2611.01057](https://arxiv.org/abs/2611.01057).
 
-The tip is a prolate spheroid (apex radius R, length L) tapping at amplitude A with minimum gap
-H0. Its surface charge is expanded in Legendre multipoles and solved exactly against the
-sample's electrostatic response. That response is a single image charge for a bulk sample,
-and a Fourier integral over the reflection coefficient r_e(k) for a layered stack. The result
-is demodulated at the tapping harmonics. No fitted g-factor is involved.
+What it gives you:
 
-This is an independent implementation written from the papers' equations; it does not use the
-authors' code. The authors publish their own tools: a MATLAB app, notebook and browser calculator
-at [Voronin-Kirill/s-SNOM_spectra](https://github.com/Voronin-Kirill/s-SNOM_spectra), and the
-hosted s-SNOM Spectrum Calculator (https://snomcalculator.streamlit.app/) described in the
-layered paper. Please cite the papers when you use the model.
-
-![quick start](examples/quickstart.png)
+- **No fitted parameters.** The inputs are the tip geometry (apex radius R, length L), the
+  tapping amplitude A, the minimum gap H0 and the permittivities.
+- **Bulk and layered samples,** with any number of layers, including uniaxial ones such as hBN.
+- **A plain Python API** that returns numpy arrays: all harmonics in one call, or the
+  polarizability against height.
+- **Checked against the papers:** it reproduces five published figures to within the printed
+  line width. See [Verification](#verification).
 
 ## Install
 
@@ -37,7 +64,7 @@ uv venv && uv pip install -e ".[test,verify]"   # or: pip install -e ".[test,ver
 
 Requires numpy and scipy only.
 
-## Use
+## Quick start
 
 ```python
 import numpy as np
@@ -56,6 +83,12 @@ film = Sample(11.7, [Layer(sic, 20)])
 s = nearfield_spectrum(tip, film, nu, reference=Sample(11.7))
 ```
 
+[examples/quickstart.py](examples/quickstart.py) plots both:
+
+<p align="center"><img src="examples/quickstart.png" alt="Bulk SiC and a 20 nm SiC film on Si" width="560"></p>
+
+### Options
+
 | Option | Meaning |
 |---|---|
 | `Sample(substrate, layers=[Layer(eps, d), ...])` | `eps` is a number, an array over `nu`, or a function `eps(nu)` |
@@ -64,7 +97,7 @@ s = nearfield_spectrum(tip, film, nu, reference=Sample(11.7))
 | `reference=`, `reference_h0=` | normalize to a reference sample, optionally at its own minimum gap |
 | `far_field_angle=` | include the far-field factor (1 + r_p)^2 at this angle of incidence (degrees); off by default |
 | `method="fim"` / `"gicm"` | layered samples: exact Fourier integral (default) or the paper's fitted image charges (`n_images`) |
-| `n_multipoles=40`, `n_tapping=64` | truncation order N and tapping-cycle samples M; raise both for gaps under about 2 nm or sharp resonances |
+| `n_multipoles=40`, `n_tapping=None` | truncation order N; tapping-cycle samples, graded toward contact (None: 25.6·√(A/H0), at least 64) |
 
 Lower-level functions:
 - `polarizability(tip, sample, nu, heights)` returns α_z(H) in nm³.
@@ -82,7 +115,23 @@ To reproduce the paper's experimental comparisons, average spectra over a range 
 (`np.mean([nearfield_spectrum(replace(tip, h0=h), ...) for h in hs], 0)`) and convolve with the
 interferometer line shape. Both are ordinary post-processing steps and are not built in.
 
-## How it is computed
+## How it works
+
+The tip is a prolate spheroid (apex radius R, length L) that taps at amplitude A with minimum gap
+H0. Its surface charge is expanded in Legendre multipoles and solved exactly against the sample's
+electrostatic response. That response is a single image charge for a bulk sample, and a Fourier
+integral over the reflection coefficient r_e(k) for a layered stack. The response depends strongly
+and nonlinearly on the gap, so tapping puts signal at the harmonics of the tapping frequency.
+Demodulating at harmonic n gives the near-field signal s_n.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/tapping-dark.gif">
+    <img src="assets/tapping-light.gif" alt="One tapping cycle: field under the tip, tip response in time, and its harmonics" width="820">
+  </picture>
+</p>
+
+In detail:
 
 1. **Geometry and multipoles.** These come from the bulk paper's supplement (Eqs. S27–S32).
    The coupling integrals J_nm are evaluated through their Fourier–Bessel form (layered paper
@@ -103,7 +152,7 @@ interferometer line shape. Both are ordinary post-processing steps and are not b
 
 ## Verification
 
-`tests/` runs in about 30 s. It checks the special functions against mpmath and J_nm against
+`tests/` runs in about a minute. It checks the special functions against mpmath and J_nm against
 the ₄F₃ closed form. It also checks the free-spheroid and perfect-conductor limits and that a
 uniaxial bulk sample matches its geometric-mean permittivity. For layers it checks FIM against
 GICM and against the exact image-charge series of Eq. S41, to 1e-9.
@@ -134,6 +183,18 @@ These are inherited from the model:
 - laterally homogeneous samples.
 
 L is an effective parameter, and H0 is usually a fitting parameter (see the papers).
+
+## Related tools
+
+This is an independent implementation written from the papers' equations; it does not use the
+authors' code. The authors publish their own tools: a MATLAB app, a notebook and a browser
+calculator at [Voronin-Kirill/s-SNOM_spectra](https://github.com/Voronin-Kirill/s-SNOM_spectra),
+and the hosted s-SNOM Spectrum Calculator (https://snomcalculator.streamlit.app/) described in the
+layered paper. Please cite the papers when you use the model.
+
+The graphics on this page are regenerated by `python assets/make_assets.py`. The field maps come
+from a separate charge-simulation solver, [assets/fieldmap.py](assets/fieldmap.py), whose
+polarizability agrees with the package's.
 
 ## License
 

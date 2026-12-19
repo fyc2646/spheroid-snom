@@ -17,13 +17,15 @@ spectra = {
 
 fig, (amp, pha) = plt.subplots(2, 1, sharex=True, figsize=(6, 5))
 for (name, s), ls in zip(spectra.items(), ("-", "--")):
-    for i, n in enumerate((2, 3)):
-        amp.plot(nu, np.abs(s[i]), ls, color=f"C{i}", label=f"{name}, n={n}")
-        pha.plot(nu, np.unwrap(np.angle(s[i])), ls, color=f"C{i}")
+    for i, (n, color) in enumerate(zip((2, 3), ("#2a1b4d", "#f0603f"))):
+        amp.plot(nu, np.abs(s[i]), ls, color=color, label=f"{name}, n={n}")
+        pha.plot(nu, np.unwrap(np.angle(s[i])), ls, color=color)
+for ax in (amp, pha):
+    ax.spines[["top", "right"]].set_visible(False)
 amp.set_ylabel(r"$s_n$ (norm. to Si)")
 pha.set_ylabel(r"$\varphi_n$ (rad)")
 pha.set_xlabel(r"wavenumber (cm$^{-1}$)")
-amp.legend(fontsize=8)
+amp.legend(fontsize=8, frameon=False)
 fig.tight_layout()
 fig.savefig("quickstart.png", dpi=150)
 print("wrote quickstart.png")

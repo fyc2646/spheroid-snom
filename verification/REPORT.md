@@ -41,9 +41,10 @@ Full per-curve numbers are in [out/summary.md](out/summary.md).
 - **Figure S4 does not state H0.** H0 = 2 nm reproduces the FEM curves: median distance 0.4–0.9 px for the amplitude. H0 = 3 nm, the value used for the neighboring Fig. S3, does not (0.9–1.6 px, with the 100 nm peak 18 % too high). 2 nm is also the value used for Figs. S5 and S6.
 - **The S4b legends disagree.** The "Simulation" legend labels purple as 30 nm and blue as 100 nm, while the "Analytic" legend labels purple 100 nm. The curves follow the Analytic legend.
 - **The contour direction must be chosen per frequency.** The paper rotates the Fourier-integral contour into the complex plane. For backward-wave modes (films with −1 < ε < 0, the hBN type-I band) the poles of r_e lie *below* the real axis. For forward waves (ε < −1, hBN type II) they lie *above* it. A fixed downward rotation gave a 15 % error at 960 cm⁻¹ for 30 nm SiC and a spurious 4× spike in the hBN type-I band. The package chooses the side per frequency (see the README).
+- **The tapping cycle needs a graded grid.** Near contact α(H) changes on the scale of H0, so a uniform phase grid under-samples it for low-loss resonances. With 64 uniform points, harmonics 2–4 of bulk SiC (A = 50 nm, H0 = 2 nm) were off by up to 9 %, visible as ripples. The package grades the grid toward contact and scales the point count with √(A/H0); the default then agrees with a 2048-point grid to about 1e-4. The figure comparisons above use lossier materials or were already converged, and did not change.
 - **Sign convention.** The papers write the potential of the incident field as +E0·z, so their α has the opposite sign to the physical polarizability. The package returns the physical sign. Normalized spectra are unaffected.
 
-## Internal checks (`tests/`, about 30 s)
+## Internal checks (`tests/`, about 1 min)
 
 - Legendre Q_n against mpmath: about 1e-15.
 - Coupling integrals J_nm (quadrature of Eq. S76) against the ₄F₃ closed form (Eq. S77): about 1e-14. The direct integral over the spheroid surface (Eq. S21) agrees to the same precision.
@@ -51,6 +52,8 @@ Full per-curve numbers are in [out/summary.md](out/summary.md).
 - A tip with ε = −10⁸ reproduces the perfect-conductor limit, and a uniaxial bulk sample equals the isotropic one with ε̄ = √(ε_x ε_z).
 - For layers, the Fourier integral method agrees with the exact image-charge series (Eq. S41) to 1e-9, and GICM (12 images) to 1e-6.
 - A "layer" made of the substrate material reproduces the bulk result.
+- The default tapping grid agrees with a 1024-point grid to 1e-3 at a strong SiC resonance.
+- An independent charge-simulation solver (`assets/fieldmap.py`, ring charges collocated on the tip surface) gives the same polarizability to between 1e-8 and 5e-3.
 
 ## Not verified
 

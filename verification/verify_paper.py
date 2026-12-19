@@ -215,7 +215,7 @@ def mesm_hbn():
     for band, (lo, hi), stated in (("type I", (760, 840), "1.8-2.6 at 801-806 cm-1"),
                                    ("type II", (1340, 1420), "1.4-1.7 at ~1376 cm-1")):
         nu = np.arange(lo, hi + 0.01, 0.25)
-        a = np.abs(nearfield_spectrum(tip, s, nu, (2, 3, 4), reference=Sample(12.0), n_multipoles=60, n_tapping=80))
+        a = np.abs(nearfield_spectrum(tip, s, nu, (2, 3, 4), reference=Sample(12.0), n_multipoles=60))
         got = ", ".join(f"n={n}: {a[i].max():.2f} at {nu[a[i].argmax()]:.1f}" for i, n in enumerate((2, 3, 4)))
         lines.append(f"| hBN {band} band | paper: {stated} | ours: {got} |")
     return lines

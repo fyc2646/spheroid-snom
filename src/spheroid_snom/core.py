@@ -238,21 +238,35 @@ def _gicm_coefficients(sample: Sample, nu, K):
     return beta1, C, d_eff
 
 
-def tapping_heights(tip: Tip, n_tapping=64):
-    """Distinct heights H0 + A(1 - cos phi) on a uniform phase grid of n_tapping points."""
-    phi = 2 * np.pi * np.arange(n_tapping // 2 + 1) / n_tapping
-    return phi, tip.h0 + tip.amplitude * (1 - np.cos(phi))
+GRADING = 0.9  # phase-grid grading toward contact: phi = u - GRADING*sin(u), u uniform
 
 
-def demodulate(tip: Tip, sample: Sample, wavenumbers, harmonics=(2, 3, 4), *, n_tapping=64, **kw):
-    """Demodulated polarizability alpha_n (Eq. 3), shape (len(harmonics), len(wavenumbers))."""
+def tapping_heights(tip: Tip, n_tapping=None):
+    """Half a tapping period on a phase grid graded toward contact.
+
+    Returns phase phi, heights H0 + A(1 - cos phi) and weights w such that
+    sum(w * f(phi)) / n_tapping approximates (1/2pi) times the integral of an even, 2pi-periodic f
+    over one period. alpha(H) changes on the scale of H0 near contact, so the points are clustered
+    there (periodic map, so the trapezoid rule keeps its exponential convergence).
+    n_tapping=None picks 25.6*sqrt(A/H0) points (at least 64): about 1e-4 relative error for
+    A/H0 = 25 and 1e-2 for A/H0 = 200.
+    """
+    if n_tapping is None:
+        n_tapping = max(64, 2 * int(np.ceil(12.8 * np.sqrt(tip.amplitude / max(tip.h0, 0.1)))))
     if n_tapping % 2:
         raise ValueError("n_tapping must be even")
-    phi, H = tapping_heights(tip, n_tapping)
+    u = 2 * np.pi * np.arange(n_tapping // 2 + 1) / n_tapping
+    phi = u - GRADING * np.sin(u)
+    w = np.full(len(u), 2.0)
+    w[0] = w[-1] = 1.0  # f(phi(u)) is even in u, so the full-period sum folds onto half a period
+    return phi, tip.h0 + tip.amplitude * (1 - np.cos(phi)), w * (1 - GRADING * np.cos(u)) / n_tapping
+
+
+def demodulate(tip: Tip, sample: Sample, wavenumbers, harmonics=(2, 3, 4), *, n_tapping=None, **kw):
+    """Demodulated polarizability alpha_n (Eq. 3), shape (len(harmonics), len(wavenumbers))."""
+    phi, H, w = tapping_heights(tip, n_tapping)
     alpha = polarizability(tip, sample, wavenumbers, H, **kw)
-    w = np.full(len(phi), 2.0)
-    w[0] = w[-1] = 1.0  # alpha(phi) is even, so the DFT reduces to a cosine sum over half a period
-    return np.array([(alpha * (w * np.cos(n * phi))).sum(-1) / n_tapping for n in np.atleast_1d(harmonics)])
+    return np.array([(alpha * (w * np.cos(n * phi))).sum(-1) for n in np.atleast_1d(harmonics)])
 
 
 def nearfield_spectrum(tip: Tip, sample: Sample, wavenumbers, harmonics=(2, 3, 4), *,
