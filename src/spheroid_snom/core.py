@@ -259,9 +259,9 @@ def _default_n_tapping(tip: Tip):
 def tapping_heights(tip: Tip, n_tapping=None):
     """Half a tapping period on a phase grid graded toward contact.
 
-    Returns phase phi, heights H0 + A(1 - cos phi) and weights w such that
-    sum(w * f(phi)) / n_tapping approximates (1/2pi) times the integral of an even, 2pi-periodic f
-    over one period. alpha(H) changes on the scale of H0 near contact, so the points are clustered
+    Returns phase phi, heights H0 + A(1 - cos phi) and weights w (the 1/n_tapping is included) such
+    that sum(w * f(phi)) approximates (1/2pi) times the integral of an even, 2pi-periodic f over one
+    period. alpha(H) changes on the scale of H0 near contact, so the points are clustered
     there (periodic map, so the trapezoid rule keeps its exponential convergence).
     n_tapping points per period give n_tapping/2 + 1 heights. n_tapping=None picks 25.6*sqrt(A/H0)
     points (at least 64): about 1e-4 relative error for A/H0 = 25 and 1e-2 for A/H0 = 200.
