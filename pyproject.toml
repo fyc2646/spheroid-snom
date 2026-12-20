@@ -4,14 +4,14 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spheroid-snom"
-version = "0.2.1"
+version = "0.3.0"
 description = "Unofficial implementation of the Voronin-Hillenbrand-Nikitin spheroid model of s-SNOM spectra (bulk and layered samples)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "fyc2646" }]
-dependencies = ["numpy>=1.24", "scipy>=1.10"]
+dependencies = ["numpy>=1.24", "scipy>=1.15"]
 
 [project.urls]
 Homepage = "https://github.com/fyc2646/spheroid-snom"

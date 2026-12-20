@@ -42,7 +42,40 @@ Full per-curve numbers are in [out/summary.md](out/summary.md).
 - **The S4b legends disagree.** The "Simulation" legend labels purple as 30 nm and blue as 100 nm, while the "Analytic" legend labels purple 100 nm. The curves follow the Analytic legend.
 - **The contour direction must be chosen per frequency.** The paper rotates the Fourier-integral contour into the complex plane. For backward-wave modes (films with −1 < ε < 0, the hBN type-I band) the poles of r_e lie *below* the real axis. For forward waves (ε < −1, hBN type II) they lie *above* it. A fixed downward rotation gave a 15 % error at 960 cm⁻¹ for 30 nm SiC and a spurious 4× spike in the hBN type-I band. The package chooses the side per frequency (see the README).
 - **The tapping cycle needs a graded grid.** Near contact α(H) changes on the scale of H0, so a uniform phase grid under-samples it for low-loss resonances. With 64 uniform points, harmonics 2–4 of bulk SiC (A = 50 nm, H0 = 2 nm) were off by up to 9 %, visible as ripples. The package grades the grid toward contact and scales the point count with √(A/H0); the default then agrees with a 2048-point grid to about 1e-4. The figure comparisons above use lossier materials or were already converged, and did not change.
+- **A rational fit needs far fewer heights than a direct sum (0.3).** Near a tip-sample resonance α(H) has a sharp peak in H (SiC at 924 cm⁻¹: ×6 between 2.6 and 5 nm). A rational (AAA) fit in log H captures it from a few points; a cubic spline needed about 3× more for the same accuracy. Spacing the heights evenly in log H, crowding them harder toward contact or spreading them more were all less robust than the graded tapping grid. The fit tolerance must be tight (s₃, s₄ are small differences on top of α: a fit that stops at 1e-7 of α leaves about 0.1 % in them). Since 0.3 the default computes α at 15 graded heights; see Demodulation accuracy below.
 - **Sign convention.** The papers write the potential of the incident field as +E0·z, so their α has the opposite sign to the physical polarizability. The package returns the physical sign. Normalized spectra are unaffected.
+
+## Demodulation accuracy (`verify_demodulation.py`, about 15 min)
+
+Since 0.3, `demodulate` computes α at 15 heights of the graded tapping grid, fits each wavenumber with a rational function of log H and sums the fit over a dense graded grid. The table compares it, and the 0.2 default (direct sum on 25.6·√(A/H0) points per period, at least 64), with a direct sum on 8× as many points (at least 1024). Error: worst |s_n/s_n,ref − 1| for n = 2–4, normalized to Si, over wavenumbers where |s_n,ref| is at least 1 % of its maximum. Tip R = 25 nm, L = 600 nm, A = 50 nm, H0 = 2 nm unless stated.
+
+| Case | A/H0 | Error, default | Error, 0.2 default | Run time vs 0.2 |
+|---|---|---|---|---|
+| bulk SiC | 25 | 0.0017 % | 0.003 % | 0.92 |
+| bulk SiC, gamma 3.3 | 25 | 0.0057 % | 0.39 % | 0.38 |
+| bulk gold | 25 | 2.4e-06 % | 8.4e-13 % | 0.38 |
+| bulk hBN (uniaxial) | 25 | 1e-05 % | 1.1e-10 % | 0.51 |
+| bulk PMMA-like | 25 | 2.7e-06 % | 3.1e-11 % | 0.38 |
+| bulk ESM hypothetical | 25 | 2.9e-06 % | 3.8e-11 % | 0.44 |
+| 30 nm SiC on Si | 25 | 0.0035 % | 0.0035 % | 0.22 |
+| 20 nm hBN on Si | 25 | 1e-05 % | 1.2e-10 % | 0.35 |
+| 50 nm PMMA-like on Si | 25 | 2.5e-06 % | 1.9e-11 % | 0.17 |
+| 20 nm hypothetical on 12 | 25 | 2.9e-06 % | 9e-12 % | 0.29 |
+| bulk SiC, H0 1, A 50 | 50 | 0.0094 % | 0.002 % | 0.15 |
+| bulk SiC, H0 5, A 50 | 10 | 4.6e-05 % | 0.0016 % | 0.35 |
+| bulk SiC, H0 2, A 25 | 12.5 | 0.0001 % | 0.021 % | 0.28 |
+| bulk SiC, H0 2, A 100 | 50 | 0.0043 % | 0.00016 % | 0.15 |
+| bulk SiC, H0 1, A 100 | 100 | 0.013 % | 9.9e-05 % | 0.12 |
+| bulk SiC, H0 0.5, A 100 | 200 | 0.035 % | 2e-05 % | 0.06 |
+| bulk SiC, H0 10, A 100 | 10 | 1e-05 % | 2e-05 % | 0.42 |
+| 30 nm SiC on Si, H0 1, A 50 | 50 | 0.013 % | 0.0033 % | 0.12 |
+| 30 nm SiC on Si, H0 1, A 100 | 100 | 0.026 % | 0.00018 % | 0.16 |
+| 30 nm SiC on Si, H0 5, A 50 | 10 | 4.7e-05 % | 0.00046 % | 0.57 |
+| bulk SiC, R 10, L 600 | 25 | 0.00024 % | 6.8e-05 % | 0.24 |
+| bulk SiC, R 50, L 600 | 25 | 0.018 % | 0.019 % | 0.21 |
+| bulk SiC, R 25, L 2000 | 25 | 5e-05 % | 0.0033 % | 0.29 |
+
+The default stays within 0.035 % everywhere, largest at A/H0 = 200, and runs 1.1–17× faster. The 0.2 default was more accurate for smooth α(H) but reached 0.4 % for low-loss SiC (γ = 3.3 cm⁻¹). The paper comparisons above are unchanged.
 
 ## Internal checks (`tests/`, about 1 min)
 
@@ -52,7 +85,7 @@ Full per-curve numbers are in [out/summary.md](out/summary.md).
 - A tip with ε = −10⁸ reproduces the perfect-conductor limit, and a uniaxial bulk sample equals the isotropic one with ε̄ = √(ε_x ε_z).
 - For layers, the Fourier integral method agrees with the exact image-charge series (Eq. S41) to 1e-9, and GICM (12 images) to 1e-6.
 - A "layer" made of the substrate material reproduces the bulk result.
-- The default tapping grid agrees with a 1024-point grid to 1e-3 at a strong SiC resonance.
+- The default demodulation and the 0.2 direct sum agree with a 1024-point sum to 1e-3 at a strong SiC resonance.
 - An independent charge-simulation solver (`assets/fieldmap.py`, ring charges collocated on the tip surface) gives the same polarizability to between 1e-8 and 5e-3.
 
 ## Not verified

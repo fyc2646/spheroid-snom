@@ -97,9 +97,11 @@ def test_published_sic_dipole_moment():
 
 
 def test_demodulation_converged():
-    """Default graded tapping grid vs a 1024-point one, strong SiC resonance at a 2 nm gap."""
+    """Default (15 heights + rational fit) and the 0.2 direct sum vs a 1024-point sum, strong SiC resonance at 2 nm."""
     sic = lambda nu: phonon(nu, 6.6, 797, 973, 6)
     tip, nu = Tip(radius=25, length=600, amplitude=50, h0=2), np.array([915.0, 919.0, 925.0, 941.0])
     s = nearfield_spectrum(tip, Sample(sic), nu, (2, 3, 4), reference=Sample(11.7))
     ref = nearfield_spectrum(tip, Sample(sic), nu, (2, 3, 4), reference=Sample(11.7), n_tapping=1024)
+    direct = nearfield_spectrum(tip, Sample(sic), nu, (2, 3, 4), reference=Sample(11.7), n_heights=None)
     np.testing.assert_allclose(s, ref, rtol=1e-3)
+    np.testing.assert_allclose(direct, ref, rtol=1e-3)

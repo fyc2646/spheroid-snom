@@ -104,7 +104,9 @@ s = nearfield_spectrum(tip, film, nu, reference=Sample(11.7))
 | `reference=`, `reference_h0=` | normalize to a reference sample, optionally at its own minimum gap |
 | `far_field_angle=` | include the far-field factor (1 + r_p)^2 at this angle of incidence (degrees); off by default |
 | `method="fim"` / `"gicm"` | layered samples: exact Fourier integral (default) or the paper's fitted image charges (`n_images`) |
-| `n_multipoles=40`, `n_tapping=None` | truncation order N; tapping-cycle samples, graded toward contact (None: 25.6·√(A/H0), at least 64) |
+| `n_multipoles=40` | multipole truncation order N |
+| `n_heights=15` | gap heights at which α is computed, graded toward contact; a rational fit in log H fills in the rest of the tapping cycle |
+| `n_tapping=` | instead, sum the exact α directly over this many points per tapping period (no fit) |
 
 Lower-level functions:
 - `polarizability(tip, sample, nu, heights)` returns α_z(H) in nm³.

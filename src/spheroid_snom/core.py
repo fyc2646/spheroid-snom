@@ -17,10 +17,12 @@ The physical sign is used: a metal spheroid far from the sample has alpha > 0.
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass, replace
 from functools import lru_cache
 
 import numpy as np
+from scipy.interpolate import AAA
 from scipy.special import eval_legendre, gammaln, ive, roots_legendre
 
 from .materials import Permittivity, Sample, _eval, _effective, electrostatic_reflection, fresnel_rp
@@ -247,6 +249,11 @@ def _gicm_coefficients(sample: Sample, nu, K):
 
 
 GRADING = 0.9  # phase-grid grading toward contact: phi = u - GRADING*sin(u), u uniform
+N_HEIGHTS = 15  # heights at which demodulate computes alpha by default; a rational fit fills in the rest
+
+
+def _default_n_tapping(tip: Tip):
+    return max(64, 2 * int(np.ceil(12.8 * np.sqrt(tip.amplitude / max(tip.h0, 0.1)))))
 
 
 def tapping_heights(tip: Tip, n_tapping=None):
@@ -256,11 +263,11 @@ def tapping_heights(tip: Tip, n_tapping=None):
     sum(w * f(phi)) / n_tapping approximates (1/2pi) times the integral of an even, 2pi-periodic f
     over one period. alpha(H) changes on the scale of H0 near contact, so the points are clustered
     there (periodic map, so the trapezoid rule keeps its exponential convergence).
-    n_tapping=None picks 25.6*sqrt(A/H0) points (at least 64): about 1e-4 relative error for
-    A/H0 = 25 and 1e-2 for A/H0 = 200.
+    n_tapping points per period give n_tapping/2 + 1 heights. n_tapping=None picks 25.6*sqrt(A/H0)
+    points (at least 64): about 1e-4 relative error for A/H0 = 25 and 1e-2 for A/H0 = 200.
     """
     if n_tapping is None:
-        n_tapping = max(64, 2 * int(np.ceil(12.8 * np.sqrt(tip.amplitude / max(tip.h0, 0.1)))))
+        n_tapping = _default_n_tapping(tip)
     if n_tapping % 2:
         raise ValueError("n_tapping must be even")
     u = 2 * np.pi * np.arange(n_tapping // 2 + 1) / n_tapping
@@ -270,11 +277,56 @@ def tapping_heights(tip: Tip, n_tapping=None):
     return phi, tip.h0 + tip.amplitude * (1 - np.cos(phi)), w * (1 - GRADING * np.cos(u)) / n_tapping
 
 
-def demodulate(tip: Tip, sample: Sample, wavenumbers, harmonics=(2, 3, 4), *, n_tapping=None, **kw):
-    """Demodulated polarizability alpha_n (Eq. 3), shape (len(harmonics), len(wavenumbers))."""
-    phi, H, w = tapping_heights(tip, n_tapping)
-    alpha = polarizability(tip, sample, wavenumbers, H, **kw)
-    return np.array([(alpha * (w * np.cos(n * phi))).sum(-1) for n in np.atleast_1d(harmonics)])
+def _rational_fit(H, alpha, Hd):
+    """alpha[nu, height] known at heights H -> values at heights Hd, by an AAA rational fit in log H.
+
+    Near a tip-sample resonance alpha(H) has a sharp peak in H, which a rational function captures
+    from few points (a cubic spline needs about 3x more for the same accuracy). The tolerance is
+    tight because s_3 and s_4 are small differences on top of alpha. Also returns a mask of the
+    wavenumbers whose fit has a pole on the tapping range (an unreliable fit).
+    """
+    x, xd = np.log(H), np.log(Hd)
+    out = np.empty((len(alpha), len(Hd)), complex)
+    bad = np.zeros(len(alpha), bool)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)  # AAA reports the spurious poles it removes
+        for i, a in enumerate(alpha):
+            r = AAA(x, a, rtol=1e-10, clean_up_tol=1e-6)
+            p = r.poles()
+            bad[i] = np.any((p.real > x[0]) & (p.real < x[-1]) & (np.abs(p.imag) < 1e-3))
+            out[i] = r(xd)
+    return out, bad
+
+
+def demodulate(tip: Tip, sample: Sample, wavenumbers, harmonics=(2, 3, 4), *, n_heights=N_HEIGHTS,
+               n_tapping=None, **kw):
+    """Demodulated polarizability alpha_n (Eq. 3), shape (len(harmonics), len(wavenumbers)).
+
+    Default: alpha is computed at n_heights heights of the graded tapping grid, fitted at each
+    wavenumber with a rational function of log H, and the fit is summed over a dense graded grid
+    (4x the tapping_heights default). Wavenumbers whose fit looks unreliable fall back to the
+    direct sum. verification/verify_demodulation.py checks the default against converged sums.
+    n_tapping=int: direct sum of the exact alpha over that many points per period, no fit;
+    n_heights=None: the same with the tapping_heights default (the 0.2 behaviour).
+    """
+    nu = np.atleast_1d(np.asarray(wavenumbers, float))
+    harmonics = np.atleast_1d(harmonics)
+
+    def fourier(phi, w, alpha):
+        return np.array([(alpha * (w * np.cos(n * phi))).sum(-1) for n in harmonics])
+
+    if n_tapping is not None or n_heights is None or tip.h0 <= 0:      # log H needs H0 > 0
+        phi, H, w = tapping_heights(tip, n_tapping)
+        return fourier(phi, w, polarizability(tip, sample, nu, H, **kw))
+    if n_heights < 5:
+        raise ValueError("n_heights must be at least 5")
+    H = tapping_heights(tip, 2 * (n_heights - 1))[1]
+    phi, Hd, w = tapping_heights(tip, 4 * _default_n_tapping(tip))
+    alpha, bad = _rational_fit(H, polarizability(tip, sample, nu, H, **kw), Hd)
+    s = fourier(phi, w, alpha)
+    if bad.any():
+        s[:, bad] = demodulate(tip, sample, nu[bad], harmonics, n_heights=None, **kw)
+    return s
 
 
 def nearfield_spectrum(tip: Tip, sample: Sample, wavenumbers, harmonics=(2, 3, 4), *,
@@ -286,7 +338,7 @@ def nearfield_spectrum(tip: Tip, sample: Sample, wavenumbers, harmonics=(2, 3, 4
     gap if different. far_field_angle: include (1 + r_p)^2 at this angle of incidence (degrees,
     from the surface normal); None leaves it out (pure near-field polarizability ratio).
     Extra keywords go to `polarizability` (n_multipoles, method, n_images, theta) and
-    `demodulate` (n_tapping).
+    `demodulate` (n_heights, n_tapping).
     """
     nu = np.atleast_1d(np.asarray(wavenumbers, float))
     s = demodulate(tip, sample, nu, harmonics, **kw)
