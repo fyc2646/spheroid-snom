@@ -63,6 +63,12 @@ class Tip:
 
 
 # ---------------------------------------------------------------- special functions
+def _quiet_matmul():
+    """NumPy 2.2 sets spurious divide/overflow flags in complex matmul with tiny operands (1 @ 1e-300
+    already warns); operands and results here are finite, so the flags are noise."""
+    return np.errstate(divide="ignore", over="ignore", invalid="ignore")
+
+
 def legendre_pq(nmax, x):
     """P_n(x), Q_n(x) for n = 0..nmax and real x > 1.
 
@@ -190,7 +196,8 @@ def polarizability(tip: Tip, sample: Sample, wavenumbers, heights, *, n_multipol
             if idx.size:
                 k, K = sph.kernel(Hj, th, refine)
                 r = electrostatic_reflection(sample, nu[idx], k)
-                J[idx] = -(r @ K.reshape(len(k), -1)).reshape(len(idx), sph.N, sph.N)
+                with _quiet_matmul():
+                    J[idx] = -(r @ K.reshape(len(k), -1)).reshape(len(idx), sph.N, sph.N)
         out[:, j] = sph.solve(g, h, J)
     return out
 
@@ -211,7 +218,8 @@ def _choose_contour(sample: Sample, nu, n_multipoles, s_range, contours):
         t, w = rule
         z = t * np.exp(-1j * th)
         r = electrostatic_reflection(sample, nu, z / s)
-        return (r * (w * np.exp(-1j * th))) @ (z[:, None] ** p * np.exp(-z)[:, None] * norm)
+        with _quiet_matmul():
+            return (r * (w * np.exp(-1j * th))) @ (z[:, None] ** p * np.exp(-z)[:, None] * norm)
 
     fine = _t_rule(0, refine=40)
     err = np.zeros((len(contours), len(nu)))

@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<p align="center"><strong>Exact spheroid-tip model of s-SNOM spectra for bulk and layered samples</strong></p>
+<p align="center"><strong>Unofficial Python implementation of the Voronin–Hillenbrand–Nikitin spheroid model of s-SNOM spectra</strong></p>
 
 <p align="center">
   <a href="https://github.com/fyc2646/spheroid-snom/actions/workflows/tests.yml"><img src="https://github.com/fyc2646/spheroid-snom/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
@@ -31,8 +31,15 @@
 
 <p align="center"><em>Left: field under the tip at the near-field resonance of SiC (909 cm⁻¹). Right: third-harmonic spectra of bulk SiC and of SiC films on Si, normalized to Si. Both are computed with this repository.</em></p>
 
+> [!NOTE]
+> **I am not an author of these papers, and this repository is not affiliated with their authors.**
+> The model is entirely their work. This is an independent implementation written from the
+> equations in the papers. Please cite the papers, not this repository, when you use the model.
+> The authors' own tools are listed under [Related tools](#related-tools).
+
 `spheroid-snom` computes scattering-type near-field (s-SNOM) spectra with the exact
-quasi-electrostatic prolate-spheroid model:
+quasi-electrostatic prolate-spheroid model developed by K. V. Voronin, R. Hillenbrand,
+A. Y. Nikitin and co-authors:
 
 - **Bulk samples:** K. V. Voronin, I. Herrero León, R. Hillenbrand, A. Y. Nikitin,
   *Quantitative Analytical Spheroid Model for Scattering-Type Scanning Near-Field Optical
