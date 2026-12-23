@@ -25,7 +25,7 @@ import numpy as np
 from scipy.interpolate import AAA
 from scipy.special import eval_legendre, gammaln, ive, roots_legendre
 
-from .materials import Permittivity, Sample, _eval, _effective, electrostatic_reflection, fresnel_rp
+from .materials import Permittivity, Sample, _eval, _effective, check_stack, electrostatic_reflection, fresnel_rp
 
 
 @dataclass(frozen=True)
@@ -159,11 +159,13 @@ def polarizability(tip: Tip, sample: Sample, wavenumbers, heights, *, n_multipol
 
     method: "fim" (Fourier integral, exact; default) or "gicm" (fitted image charges, isotropic
     layers only). Bulk samples use the exact single-image solution either way.
-    n_images: GICM expansion order K. theta: FIM contour rotation (radians); the side (above or
+    sample may also be an rpstack.Stack (rpstack 0.3 or later) that is isotropic in the plane, for graphene and other
+    2D materials. n_images: GICM expansion order K. theta: FIM contour rotation (radians); the side (above or
     below the real axis) is chosen per frequency to avoid poles. theta=0 integrates on the real axis.
     """
     nu = np.atleast_1d(np.asarray(wavenumbers, float))
     H = np.atleast_1d(np.asarray(heights, float))
+    check_stack(sample, nu)
     sph = _Spheroid(tip, n_multipoles)
     g, h = sph.tip_factors(nu)
     out = np.empty((len(nu), len(H)), complex)
@@ -175,6 +177,8 @@ def polarizability(tip: Tip, sample: Sample, wavenumbers, heights, *, n_multipol
         return out
 
     if method == "gicm":
+        if not isinstance(sample, Sample):
+            raise ValueError("GICM needs a Sample; use method='fim' with an rpstack.Stack")
         beta1, C, d_eff = _gicm_coefficients(sample, nu, n_images)
         for j, Hj in enumerate(H):
             J = beta1[:, None, None] * sph.coupling(Hj)[None]

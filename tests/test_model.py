@@ -105,3 +105,56 @@ def test_demodulation_converged():
     direct = nearfield_spectrum(tip, Sample(sic), nu, (2, 3, 4), reference=Sample(11.7), n_heights=None)
     np.testing.assert_allclose(s, ref, rtol=1e-3)
     np.testing.assert_allclose(direct, ref, rtol=1e-3)
+
+
+# ---------------------------------------------------------------- rpstack stacks as samples
+def test_rpstack_stack_equals_sample():
+    rpstack = pytest.importorskip("rpstack", minversion=None)
+    nu = np.linspace(740, 1620, 23)
+    hbn = (lambda v: rpstack.hbn(v)[0], lambda v: rpstack.hbn(v)[1])
+    ours = Sample(11.7, [Layer(hbn, 20), Layer(rpstack.sio2, 40)])
+    theirs = rpstack.Stack([rpstack.Layer(rpstack.hbn, 20), rpstack.Layer(rpstack.sio2, 40)], 11.7)
+    tip = Tip(radius=25, length=600, amplitude=50, h0=2)
+    kw = dict(harmonics=(2, 3), far_field_angle=60.0, reference=Sample(11.7))
+    a, b = nearfield_spectrum(tip, ours, nu, **kw), nearfield_spectrum(tip, theirs, nu, **kw)
+    assert np.allclose(a, b, rtol=1e-7)
+    assert np.allclose(polarizability(tip, Sample(rpstack.sio2), nu, [2, 20]), polarizability(tip, rpstack.Stack([], rpstack.sio2), nu, [2, 20]), rtol=1e-10)
+
+
+def test_graphene_sheet_is_the_limit_of_a_thin_slab():
+    rpstack = pytest.importorskip("rpstack")
+    nu, H = np.array([800.0, 1000.0, 1150.0, 1400.0]), [2.0, 10.0, 50.0]
+    tip = Tip(radius=25, length=600, amplitude=50, h0=2)
+    sheet = rpstack.graphene(EF=0.3, gamma=40)
+    exact = polarizability(tip, rpstack.Stack([sheet], rpstack.sio2), nu, H)
+
+    def slab(t):  # same sheet conductivity spread over a thickness t; eps_z -> infinity removes the out-of-plane response
+        eps = lambda v: 1 + 1j * 376.730313668 * sheet.sigma(v, 0.0) / (2 * np.pi * v * 1e-7 * t)
+        return polarizability(tip, Sample(rpstack.sio2, [Layer((eps, 1e7), t)]), nu, H)
+
+    e1, e2 = (np.abs(slab(t) / exact - 1).max() for t in (0.04, 0.02))
+    assert e2 < 5e-3 and e2 == pytest.approx(e1 / 2, rel=0.1)
+
+
+def test_plasmon_poles_do_not_spoil_the_contour():
+    """Low-loss graphene: rotated and unrotated contours enclose no pole between them and agree."""
+    rpstack = pytest.importorskip("rpstack")
+    tip = Tip(radius=25, length=600, amplitude=50, h0=2)
+    stack = rpstack.Stack([rpstack.graphene(EF=0.4, gamma=20), rpstack.Layer(rpstack.hbn, 10)], 2.1)
+    nu = np.linspace(750, 1600, 18)
+    a, b = polarizability(tip, stack, nu, [2, 40]), polarizability(tip, stack, nu, [2, 40], theta=0.15)
+    assert np.allclose(a, b, rtol=2e-4)
+    for local in (True, False):
+        s = polarizability(tip, rpstack.Stack([rpstack.graphene(0.2, local=local)], 2.1), [900.0], [5.0])
+        assert np.isfinite(s).all() and s.imag > 0
+
+
+def test_rejects_unsuitable_samples():
+    rpstack = pytest.importorskip("rpstack")
+    tip = Tip(radius=25, length=600, amplitude=50, h0=2)
+    with pytest.raises(ValueError, match="isotropic in the plane"):
+        polarizability(tip, rpstack.Stack([rpstack.Layer(rpstack.moo3, 50)], 2.1), [900.0], [5.0])
+    with pytest.raises(ValueError, match="GICM"):
+        polarizability(tip, rpstack.Stack([rpstack.Layer(4.0, 50)], 2.1), [900.0], [5.0], method="gicm")
+    with pytest.raises(TypeError, match="rpstack"):
+        polarizability(tip, 11.7, [900.0], [5.0])

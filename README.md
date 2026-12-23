@@ -94,6 +94,20 @@ s = nearfield_spectrum(tip, film, nu, reference=Sample(11.7))
 
 <p align="center"><img src="examples/quickstart.png" alt="Bulk SiC and a 20 nm SiC film on Si" width="560"></p>
 
+### Graphene and other 2D materials
+
+A stack from [rpstack](https://github.com/fyc2646/rpstack) (0.3 or later) works as the sample. That adds graphene, other
+conductive sheets, and its material library:
+
+```python
+from rpstack import Stack, graphene, sio2
+
+stack = Stack([graphene(EF=0.4)], substrate=sio2)
+s = nearfield_spectrum(tip, stack, nu, reference=Sample(11.7))
+```
+
+The stack must be isotropic in the plane, so no α-MoO₃, and needs the default `method="fim"`.
+
 ### Options
 
 | Option | Meaning |

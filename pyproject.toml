@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spheroid-snom"
-version = "0.3.0"
+version = "0.4.0"
 description = "Unofficial implementation of the Voronin-Hillenbrand-Nikitin spheroid model of s-SNOM spectra (bulk and layered samples)"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -17,8 +17,11 @@ dependencies = ["numpy>=1.24", "scipy>=1.15"]
 Homepage = "https://github.com/fyc2646/spheroid-snom"
 
 [project.optional-dependencies]
-test = ["pytest", "mpmath"]
+test = ["pytest", "mpmath", "rpstack @ git+https://github.com/fyc2646/rpstack"]
 verify = ["matplotlib", "pillow"]
+
+[tool.hatch.metadata]
+allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/spheroid_snom"]

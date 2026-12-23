@@ -59,6 +59,17 @@ class Sample:
     superstrate: complex = 1.0
 
 
+def check_stack(sample, nu):
+    """Reject what cannot stand in for a Sample: anything but an rpstack.Stack that is isotropic in the plane."""
+    if isinstance(sample, Sample):
+        return
+    if not (hasattr(sample, "rp") and hasattr(sample, "layers")):
+        raise TypeError(f"expected a Sample or an rpstack.Stack, got {type(sample).__name__}")
+    r = sample.rp(np.atleast_1d(np.asarray(nu, float))[:, None], 0.02, np.array([0.0, 45.0, 90.0]), retarded=False)
+    if np.any(np.abs(r - r[:, :1]) > 1e-9 * (1 + np.abs(r))):
+        raise ValueError("the spheroid model needs a sample that is isotropic in the plane")
+
+
 def _eval(eps, nu):
     if callable(eps):
         return np.asarray(eps(nu), complex)
@@ -100,6 +111,8 @@ def electrostatic_reflection(sample: Sample, nu, k):
     """
     nu = np.atleast_1d(np.asarray(nu, float))
     k = np.asarray(k)
+    if not isinstance(sample, Sample):  # an rpstack.Stack
+        return -sample.rp(nu.reshape(-1, *(1,) * k.ndim), k, retarded=False)
     ex = (slice(None),) + (None,) * k.ndim
     eps = [np.full(nu.shape, sample.superstrate, complex)]
     kap = [None]
@@ -126,6 +139,8 @@ def fresnel_rp(sample: Sample, nu, angle_deg):
     nu = np.atleast_1d(np.asarray(nu, float))
     k0 = 2 * np.pi * nu * 1e-7  # 1/nm
     kx = k0 * np.sqrt(sample.superstrate) * np.sin(np.radians(angle_deg))
+    if not isinstance(sample, Sample):
+        return sample.rp(nu, kx)
 
     def admittance(eps):
         ex, ez = _uniaxial(eps, nu)
